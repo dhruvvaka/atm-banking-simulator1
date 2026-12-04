@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ATM Banking Simulator - Concurrency Demo</title>
+    <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+    <header class="topbar">
+        <div class="topbar-brand">ATM Banking Simulator</div>
+        <nav class="topbar-nav">
+            <a href="/index.html">Login / Register</a>
+            <a href="/dashboard.html">Dashboard</a>
+            <a href="/demo.html" class="active">Concurrency Demo</a>
+            <a href="/admin.html">Admin Summary</a>
+        </nav>
+    </header>
+
+    <main class="container">
+        <div id="demo-msg" class="message-box" role="alert"></div>
+
+        <section class="card">
+            <h2>Multithreading Race Condition Demo (Lab Exp 8)</h2>
+            <p style="margin-bottom: 14px;">
+                A <strong>race condition</strong> happens when multiple threads read and update a shared balance at the same time without coordination.
+                Two threads can read the same old balance before either writes back, causing one withdrawal to overwrite the other ("lost update").
+                Adding the <code>synchronized</code> keyword allows only one thread at a time inside <code>withdraw()</code>, guaranteeing the exact balance.
+            </p>
+            <form id="demo-form" class="grid-2" style="align-items: end;">
+                <div class="form-group" style="margin-bottom: 0;">
+                    <label for="demo-threads">Number of Threads (1 - 200)</label>
+                    <input type="number" id="demo-threads" value="100" min="1" max="200" required>
+                </div>
+                <div class="form-group" style="margin-bottom: 0;">
+                    <label for="demo-amount">Withdrawal Amount per Thread</label>
+                    <input type="text" id="demo-amount" value="100" required>
+                </div>
+                <div style="grid-column: 1 / -1;">
+                    <button type="submit" class="btn">Run Demo</button>
+                </div>
+            </form>
+        </section>
+
+        <section class="card hidden" id="demo-results">
+            <h2>Comparison Results</h2>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Run Mode</th>
+                        <th>Starting Balance</th>
+                        <th>Expected Final Balance</th>
+                        <th>Actual Final Balance</th>
+                        <th>Elapsed Time</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>Run 1: Unsynchronized</strong> (<code>withdrawUnsafe()</code>)</td>
+                        <td id="res-initial">-</td>
+                        <td id="res-expected">0.00</td>
+                        <td class="result-highlight text-danger" id="res-unsafe">-</td>
+                        <td id="res-unsafe-time">-</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Run 2: Synchronized</strong> (<code>synchronized withdraw()</code>)</td>
+                        <td>Same</td>
+                        <td>0.00</td>
+                        <td class="result-highlight text-success" id="res-safe">-</td>
+                        <td id="res-safe-time">-</td>
+                    </tr>
+                </tbody>
+            </table>
+        </section>
+    </main>
+
+    <script src="/app.js"></script>
+    <script>initDemoPage();</script>
+</body>
+</html>

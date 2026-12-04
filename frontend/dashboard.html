@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ATM Banking Simulator - Dashboard</title>
+    <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+    <header class="topbar">
+        <div class="topbar-brand">ATM Banking Simulator</div>
+        <nav class="topbar-nav">
+            <a href="/dashboard.html" class="active">Dashboard</a>
+            <a href="/demo.html">Concurrency Demo</a>
+            <a href="/admin.html">Admin Summary</a>
+            <button type="button" id="logout-btn">Logout</button>
+        </nav>
+    </header>
+
+    <main class="container">
+        <div id="dash-msg" class="message-box" role="alert"></div>
+
+        <section class="summary-strip">
+            <div class="stat-box">
+                <div class="stat-label">Account Holder</div>
+                <div class="stat-value" id="acc-holder">-</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-label">Account Number</div>
+                <div class="stat-value" id="acc-number">-</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-label">Account Type</div>
+                <div class="stat-value" id="acc-type">-</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-label">Available Balance</div>
+                <div class="stat-value" id="acc-balance">0.00</div>
+            </div>
+        </section>
+
+        <div class="grid-3">
+            <section class="card">
+                <h2>Deposit</h2>
+                <form id="deposit-form">
+                    <div class="form-group">
+                        <label for="deposit-amount">Amount</label>
+                        <input type="text" id="deposit-amount" placeholder="e.g. 500.00" required>
+                    </div>
+                    <button type="submit" class="btn">Deposit</button>
+                </form>
+            </section>
+
+            <section class="card">
+                <h2>Withdraw</h2>
+                <form id="withdraw-form">
+                    <div class="form-group">
+                        <label for="withdraw-amount">Amount</label>
+                        <input type="text" id="withdraw-amount" placeholder="e.g. 200.00" required>
+                    </div>
+                    <button type="submit" class="btn">Withdraw</button>
+                </form>
+            </section>
+
+            <section class="card">
+                <h2>Transfer</h2>
+                <form id="transfer-form">
+                    <div class="form-group">
+                        <label for="transfer-to">Destination Account Number</label>
+                        <input type="text" id="transfer-to" placeholder="e.g. 1002" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="transfer-amount">Amount</label>
+                        <input type="text" id="transfer-amount" placeholder="e.g. 300.00" required>
+                    </div>
+                    <button type="submit" class="btn">Transfer</button>
+                </form>
+            </section>
+        </div>
+
+        <section class="card hidden" id="interest-card">
+            <h2>Savings Interest Calculator (4% p.a.)</h2>
+            <form id="interest-form" style="display: flex; gap: 12px; align-items: flex-end;">
+                <div class="form-group" style="margin-bottom: 0; width: 200px;">
+                    <label for="interest-months">Duration (Months)</label>
+                    <input type="text" id="interest-months" value="6" required>
+                </div>
+                <button type="submit" class="btn">Calculate Interest</button>
+            </form>
+            <p id="interest-output" style="margin-top: 12px; font-weight: 600;"></p>
+        </section>
+
+        <section class="card">
+            <h2>Mini Statement (Last 5 Transactions, Newest First)</h2>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Time</th>
+                        <th>Type</th>
+                        <th>Description</th>
+                        <th class="num">Amount</th>
+                        <th class="num">Balance After</th>
+                    </tr>
+                </thead>
+                <tbody id="statement-body">
+                    <tr><td colspan="5">Loading...</td></tr>
+                </tbody>
+            </table>
+        </section>
+    </main>
+
+    <script src="/app.js"></script>
+    <script>initDashboardPage();</script>
+</body>
+</html>

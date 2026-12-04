@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ATM Banking Simulator - Admin Summary</title>
+    <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+    <header class="topbar">
+        <div class="topbar-brand">ATM Banking Simulator</div>
+        <nav class="topbar-nav">
+            <a href="/index.html">Login / Register</a>
+            <a href="/dashboard.html">Dashboard</a>
+            <a href="/demo.html">Concurrency Demo</a>
+            <a href="/admin.html" class="active">Admin Summary</a>
+        </nav>
+    </header>
+
+    <main class="container">
+        <div id="admin-msg" class="message-box" role="alert"></div>
+
+        <section class="card">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+                <h2 style="margin-bottom: 0; border-bottom: none;">All Registered Accounts</h2>
+                <button type="button" class="btn btn-secondary" id="refresh-admin-btn">Refresh</button>
+            </div>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Account No.</th>
+                        <th>Holder Name</th>
+                        <th>Type</th>
+                        <th class="num">Balance</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody id="admin-accounts-body">
+                    <tr><td colspan="5">Loading...</td></tr>
+                </tbody>
+            </table>
+        </section>
+
+        <section class="card">
+            <h2>Transaction Totals Matrix (Lab Exp 1: 2D Array &amp; Matrix Addition)</h2>
+            <p style="margin-bottom: 12px; font-size: 0.92rem;">
+                Each account tracks its transaction totals in a 2D array by account type and transaction type.
+                The bank combines them into this grid using nested <code>for</code> loops in <code>Bank.addMatrices()</code>.
+            </p>
+            <table>
+                <thead>
+                    <tr id="totals-header-row">
+                        <th>Account Type</th>
+                    </tr>
+                </thead>
+                <tbody id="admin-totals-body">
+                    <tr><td colspan="5">Loading...</td></tr>
+                </tbody>
+            </table>
+        </section>
+    </main>
+
+    <script src="/app.js"></script>
+    <script>initAdminPage();</script>
+</body>
+</html>

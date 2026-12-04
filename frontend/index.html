@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ATM Banking Simulator - Login &amp; Create Account</title>
+    <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+    <header class="topbar">
+        <div class="topbar-brand">ATM Banking Simulator</div>
+        <nav class="topbar-nav">
+            <a href="/index.html" class="active">Login / Register</a>
+            <a href="/demo.html">Concurrency Demo</a>
+            <a href="/admin.html">Admin Summary</a>
+        </nav>
+    </header>
+
+    <main class="container">
+        <div id="status-msg" class="message-box" role="alert"></div>
+
+        <div class="grid-2">
+            <section class="card">
+                <h2>Customer Login</h2>
+                <form id="login-form">
+                    <div class="form-group">
+                        <label for="login-account">Account Number</label>
+                        <input type="text" id="login-account" placeholder="e.g. 1001" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="login-pin">4-Digit PIN</label>
+                        <input type="password" id="login-pin" maxlength="4" placeholder="Enter 4-digit PIN" required>
+                    </div>
+                    <button type="submit" class="btn">Login</button>
+                </form>
+
+                <div class="hint-box">
+                    <strong>Seeded Demo Accounts:</strong><br>
+                    Savings Account: <strong>1001</strong> | PIN: <strong>1234</strong> (Balance: 5000.00)<br>
+                    Current Account: <strong>1002</strong> | PIN: <strong>4321</strong> (Balance: 2000.00)<br>
+                    Note: 3 consecutive wrong PINs lock the account.
+                </div>
+            </section>
+
+            <section class="card">
+                <h2>Create New Account</h2>
+                <form id="create-form">
+                    <div class="form-group">
+                        <label for="create-name">Account Holder Name</label>
+                        <input type="text" id="create-name" placeholder="Full name" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="create-type">Account Type</label>
+                        <select id="create-type">
+                            <option value="SAVINGS">SAVINGS (Min initial: 1000.00, Min bal: 500.00)</option>
+                            <option value="CURRENT">CURRENT (Min initial: 0.00, Overdraft: 5000.00)</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="create-deposit">Initial Deposit</label>
+                        <input type="text" id="create-deposit" placeholder="e.g. 1500.00" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="create-pin">4-Digit PIN</label>
+                        <input type="password" id="create-pin" maxlength="4" placeholder="4 digits (e.g. 5678)" required>
+                    </div>
+                    <button type="submit" class="btn">Create Account</button>
+                </form>
+            </section>
+        </div>
+    </main>
+
+    <script src="/app.js"></script>
+    <script>initIndexPage();</script>
+</body>
+</html>
