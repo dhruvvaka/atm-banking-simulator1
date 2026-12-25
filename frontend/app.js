@@ -20,8 +20,13 @@ function showMessage(elementId, text, type) {
     if (!box) {
         return;
     }
-    box.textContent = text;
-    box.className = "message-box visible " + type;
+    const textEl = box.querySelector(".alert-text");
+    if (textEl) {
+        textEl.textContent = text;
+    } else {
+        box.textContent = text;
+    }
+    box.className = "alert-banner visible " + type;
 }
 
 function clearMessage(elementId) {
@@ -29,8 +34,23 @@ function clearMessage(elementId) {
     if (!box) {
         return;
     }
-    box.textContent = "";
-    box.className = "message-box";
+    const textEl = box.querySelector(".alert-text");
+    if (textEl) {
+        textEl.textContent = "";
+    }
+    box.className = "alert-banner";
+}
+
+function bindAlertCloseButtons() {
+    const closeButtons = document.querySelectorAll(".alert-close");
+    for (let i = 0; i < closeButtons.length; i++) {
+        closeButtons[i].addEventListener("click", function () {
+            const banner = closeButtons[i].closest(".alert-banner");
+            if (banner) {
+                clearMessage(banner.id);
+            }
+        });
+    }
 }
 
 async function apiRequest(url, options) {
@@ -57,17 +77,78 @@ async function apiRequest(url, options) {
     return data;
 }
 
-function formatMoney(value) {
+function formatCurrency(value) {
     const num = Number(value);
     if (Number.isNaN(num)) {
-        return "0.00";
+        return "₹0.00";
     }
-    return num.toFixed(2);
+    const sign = num < 0 ? "-" : "";
+    const absFormatted = Math.abs(num).toLocaleString("en-IN", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+    });
+    return sign + "₹" + absFormatted;
+}
+
+function escapeHtml(text) {
+    return String(text)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
 }
 
 /* ==================== INDEX PAGE (LOGIN + CREATE ACCOUNT) ==================== */
 
 function initIndexPage() {
+    bindAlertCloseButtons();
+
+    const tabLogin = document.getElementById("tab-login");
+    const tabCreate = document.getElementById("tab-create");
+    const panelLogin = document.getElementById("panel-login");
+    const panelCreate = document.getElementById("panel-create");
+
+    function switchAuthTab(mode) {
+        if (mode === "create") {
+            tabCreate.classList.add("active");
+            tabLogin.classList.remove("active");
+            panelCreate.classList.remove("hidden");
+            panelLogin.classList.add("hidden");
+        } else {
+            tabLogin.classList.add("active");
+            tabCreate.classList.remove("active");
+            panelLogin.classList.remove("hidden");
+            panelCreate.classList.add("hidden");
+        }
+    }
+
+    tabLogin.addEventListener("click", function () {
+        switchAuthTab("login");
+    });
+
+    tabCreate.addEventListener("click", function () {
+        switchAuthTab("create");
+    });
+
+    const fillSavingsBtn = document.getElementById("fill-savings-btn");
+    const fillCurrentBtn = document.getElementById("fill-current-btn");
+    if (fillSavingsBtn) {
+        fillSavingsBtn.addEventListener("click", function () {
+            switchAuthTab("login");
+            document.getElementById("login-account").value = "1001";
+            document.getElementById("login-pin").value = "1234";
+            showMessage("status-msg", "Populated Savings Account #1001 (PIN: 1234). Click Login to continue.", "success");
+        });
+    }
+    if (fillCurrentBtn) {
+        fillCurrentBtn.addEventListener("click", function () {
+            switchAuthTab("login");
+            document.getElementById("login-account").value = "1002";
+            document.getElementById("login-pin").value = "4321";
+            showMessage("status-msg", "Populated Current Account #1002 (PIN: 4321). Click Login to continue.", "success");
+        });
+    }
+
     const loginForm = document.getElementById("login-form");
     const createForm = document.getElementById("create-form");
 
@@ -109,11 +190,13 @@ function initIndexPage() {
             });
             showMessage(
                 "status-msg",
-                result.message + " Your new account number is " + result.accountNumber + ". You can log in now.",
+                result.message + " Account #" + result.accountNumber + " created. Sign in with your PIN.",
                 "success"
             );
-            document.getElementById("login-account").value = result.accountNumber;
             createForm.reset();
+            switchAuthTab("login");
+            document.getElementById("login-account").value = result.accountNumber;
+            document.getElementById("login-pin").focus();
         } catch (err) {
             showMessage("status-msg", err.message, "error");
         }
@@ -123,6 +206,8 @@ function initIndexPage() {
 /* ==================== DASHBOARD PAGE ==================== */
 
 async function initDashboardPage() {
+    bindAlertCloseButtons();
+
     if (!getToken()) {
         window.location.href = "/index.html";
         return;
@@ -132,6 +217,57 @@ async function initDashboardPage() {
         clearSession();
         window.location.href = "/index.html";
     });
+
+    const txTabs = document.querySelectorAll(".u-tab[data-tx-tab]");
+    const txPanels = {
+        deposit: document.getElementById("panel-deposit"),
+        withdraw: document.getElementById("panel-withdraw"),
+        transfer: document.getElementById("panel-transfer")
+    };
+
+    function activateTxTab(tabName) {
+        for (let i = 0; i < txTabs.length; i++) {
+            const isActive = txTabs[i].getAttribute("data-tx-tab") === tabName;
+            txTabs[i].classList.toggle("active", isActive);
+        }
+        const keys = Object.keys(txPanels);
+        for (let j = 0; j < keys.length; j++) {
+            const key = keys[j];
+            txPanels[key].classList.toggle("hidden", key !== tabName);
+        }
+    }
+
+    for (let i = 0; i < txTabs.length; i++) {
+        txTabs[i].addEventListener("click", function () {
+            activateTxTab(txTabs[i].getAttribute("data-tx-tab"));
+        });
+    }
+
+    const amountChips = document.querySelectorAll(".chip-btn[data-amount-target]");
+    for (let i = 0; i < amountChips.length; i++) {
+        amountChips[i].addEventListener("click", function () {
+            const targetId = amountChips[i].getAttribute("data-amount-target");
+            const preset = amountChips[i].getAttribute("data-amount-value");
+            const input = document.getElementById(targetId);
+            if (input) {
+                input.value = preset;
+                input.focus();
+            }
+        });
+    }
+
+    const refPills = document.querySelectorAll(".chip-btn[data-transfer-ref]");
+    for (let i = 0; i < refPills.length; i++) {
+        refPills[i].addEventListener("click", function () {
+            const targetAcc = refPills[i].getAttribute("data-transfer-ref");
+            activateTxTab("transfer");
+            const toInput = document.getElementById("transfer-to");
+            if (toInput) {
+                toInput.value = targetAcc;
+                document.getElementById("transfer-amount").focus();
+            }
+        });
+    }
 
     await refreshDashboard();
 
@@ -145,7 +281,7 @@ async function initDashboardPage() {
                 body: JSON.stringify({ amount: amount })
             });
             document.getElementById("deposit-form").reset();
-            showMessage("dash-msg", "Deposited successfully. Updated balance: " + formatMoney(data.balance), "success");
+            showMessage("dash-msg", "Deposit confirmed. Updated balance: " + formatCurrency(data.balance), "success");
             await refreshDashboard();
         } catch (err) {
             showMessage("dash-msg", err.message, "error");
@@ -162,7 +298,7 @@ async function initDashboardPage() {
                 body: JSON.stringify({ amount: amount })
             });
             document.getElementById("withdraw-form").reset();
-            showMessage("dash-msg", "Withdrawn successfully. Updated balance: " + formatMoney(data.balance), "success");
+            showMessage("dash-msg", "Withdrawal confirmed. Updated balance: " + formatCurrency(data.balance), "success");
             await refreshDashboard();
         } catch (err) {
             showMessage("dash-msg", err.message, "error");
@@ -180,7 +316,7 @@ async function initDashboardPage() {
                 body: JSON.stringify({ toAccount: toAccount, amount: amount })
             });
             document.getElementById("transfer-form").reset();
-            showMessage("dash-msg", "Transfer completed. Updated balance: " + formatMoney(data.balance), "success");
+            showMessage("dash-msg", "Atomic transfer completed. Updated balance: " + formatCurrency(data.balance), "success");
             await refreshDashboard();
         } catch (err) {
             showMessage("dash-msg", err.message, "error");
@@ -191,11 +327,14 @@ async function initDashboardPage() {
         event.preventDefault();
         clearMessage("dash-msg");
         const months = document.getElementById("interest-months").value.trim();
+        const readout = document.getElementById("interest-output");
         try {
             const data = await apiRequest("/api/interest?months=" + encodeURIComponent(months));
-            document.getElementById("interest-output").textContent =
-                "Estimated interest for " + data.months + " month(s) at 4% p.a.: " + formatMoney(data.interest);
+            readout.textContent =
+                "Simple Interest (" + data.months + " mo @ 4% p.a.): " + formatCurrency(data.interest);
+            readout.classList.add("visible");
         } catch (err) {
+            readout.classList.remove("visible");
             showMessage("dash-msg", err.message, "error");
         }
     });
@@ -205,14 +344,17 @@ async function refreshDashboard() {
     try {
         const info = await apiRequest("/api/balance");
         document.getElementById("acc-holder").textContent = info.name;
-        document.getElementById("acc-number").textContent = info.accountNumber;
+        document.getElementById("acc-number").textContent = "#" + info.accountNumber;
         document.getElementById("acc-type").textContent = info.type;
-        document.getElementById("acc-balance").textContent = formatMoney(info.balance);
+        document.getElementById("acc-balance").textContent = formatCurrency(info.balance);
 
+        const rulePill = document.getElementById("acc-rule-pill");
         const interestCard = document.getElementById("interest-card");
         if (info.type === "SAVINGS") {
+            rulePill.textContent = "SAVINGS \u2022 4% P.A. \u2022 MIN \u20B9500";
             interestCard.classList.remove("hidden");
         } else {
+            rulePill.textContent = "CURRENT \u2022 OVERDRAFT \u20B95,000";
             interestCard.classList.add("hidden");
         }
 
@@ -222,18 +364,21 @@ async function refreshDashboard() {
         const txs = statement.transactions || [];
         if (txs.length === 0) {
             const row = document.createElement("tr");
-            row.innerHTML = '<td colspan="5">No transactions recorded yet.</td>';
+            row.innerHTML = '<td colspan="5" style="color: var(--text-muted);">No transactions recorded yet.</td>';
             tbody.appendChild(row);
         } else {
             for (let i = 0; i < txs.length; i++) {
                 const tx = txs[i];
+                const isCredit = tx.type === "DEPOSIT" || tx.type === "TRANSFER_IN";
+                const typeBadgeClass = isCredit ? "badge-emerald" : "badge-rose";
+                const amountPrefix = isCredit ? "+" : "-";
                 const row = document.createElement("tr");
                 row.innerHTML =
-                    "<td>" + escapeHtml(tx.time) + "</td>" +
-                    "<td>" + escapeHtml(tx.type) + "</td>" +
-                    "<td>" + escapeHtml(tx.description) + "</td>" +
-                    '<td class="num">' + formatMoney(tx.amount) + "</td>" +
-                    '<td class="num">' + formatMoney(tx.balance) + "</td>";
+                    '<td><span class="badge ' + typeBadgeClass + '">' + escapeHtml(tx.type) + "</span></td>" +
+                    '<td class="num">' + amountPrefix + formatCurrency(tx.amount) + "</td>" +
+                    '<td class="num">' + formatCurrency(tx.balance) + "</td>" +
+                    '<td class="time-cell">' + escapeHtml(tx.time) + "</td>" +
+                    '<td><span class="badge badge-slate">' + escapeHtml(tx.description) + "</span></td>";
                 tbody.appendChild(row);
             }
         }
@@ -245,6 +390,8 @@ async function refreshDashboard() {
 /* ==================== CONCURRENCY DEMO PAGE ==================== */
 
 function initDemoPage() {
+    bindAlertCloseButtons();
+
     const form = document.getElementById("demo-form");
     form.addEventListener("submit", async function (event) {
         event.preventDefault();
@@ -258,22 +405,31 @@ function initDemoPage() {
                 body: JSON.stringify({ threads: threads, amount: amount })
             });
             document.getElementById("demo-results").classList.remove("hidden");
-            document.getElementById("res-initial").textContent = formatMoney(data.initialBalance);
-            document.getElementById("res-expected").textContent = formatMoney(data.expected);
-            document.getElementById("res-unsafe").textContent = formatMoney(data.unsafeResult);
+            document.getElementById("res-initial-unsafe").textContent = formatCurrency(data.initialBalance);
+            document.getElementById("res-expected-unsafe").textContent = formatCurrency(data.expected);
+            document.getElementById("res-unsafe").textContent = formatCurrency(data.unsafeResult);
             document.getElementById("res-unsafe-time").textContent = data.unsafeTimeMs + " ms";
-            document.getElementById("res-safe").textContent = formatMoney(data.safeResult);
+
+            document.getElementById("res-initial-safe").textContent = formatCurrency(data.initialBalance);
+            document.getElementById("res-expected-safe").textContent = formatCurrency(data.expected);
+            document.getElementById("res-safe").textContent = formatCurrency(data.safeResult);
             document.getElementById("res-safe-time").textContent = data.safeTimeMs + " ms";
-            showMessage("demo-msg", "Completed " + data.threads + " concurrent withdrawals of " + formatMoney(data.amount) + ".", "success");
+
+            showMessage(
+                "demo-msg",
+                "Stress test complete: " + data.threads + " concurrent withdrawals of " + formatCurrency(data.amount) + ".",
+                "success"
+            );
         } catch (err) {
             showMessage("demo-msg", err.message, "error");
         }
     });
 }
 
-/* ==================== ADMIN SUMMARY PAGE ==================== */
+/* ==================== ADMIN MATRIX PAGE ==================== */
 
 async function initAdminPage() {
+    bindAlertCloseButtons();
     document.getElementById("refresh-admin-btn").addEventListener("click", loadAdminSummary);
     await loadAdminSummary();
 }
@@ -288,16 +444,16 @@ async function loadAdminSummary() {
         const accounts = data.accounts || [];
         for (let i = 0; i < accounts.length; i++) {
             const acc = accounts[i];
-            const typeClass = acc.type === "SAVINGS" ? "badge-savings" : "badge-current";
+            const typeClass = acc.type === "SAVINGS" ? "badge-orange" : "badge-slate";
             const statusBadge = acc.locked
-                ? '<span class="badge badge-locked">LOCKED</span>'
-                : '<span class="badge badge-active">ACTIVE</span>';
+                ? '<span class="badge badge-rose">LOCKED</span>'
+                : '<span class="badge badge-emerald">ACTIVE</span>';
             const row = document.createElement("tr");
             row.innerHTML =
-                "<td>" + acc.accountNumber + "</td>" +
+                '<td class="mono">#' + acc.accountNumber + "</td>" +
                 "<td>" + escapeHtml(acc.name) + "</td>" +
                 '<td><span class="badge ' + typeClass + '">' + escapeHtml(acc.type) + "</span></td>" +
-                '<td class="num">' + formatMoney(acc.balance) + "</td>" +
+                '<td class="num">' + formatCurrency(acc.balance) + "</td>" +
                 "<td>" + statusBadge + "</td>";
             accBody.appendChild(row);
         }
@@ -311,29 +467,47 @@ async function loadAdminSummary() {
             th.textContent = txTypes[j];
             headerRow.appendChild(th);
         }
+        const thRowTotal = document.createElement("th");
+        thRowTotal.className = "num";
+        thRowTotal.textContent = "ROW TOTAL";
+        headerRow.appendChild(thRowTotal);
 
         const totalsBody = document.getElementById("admin-totals-body");
         totalsBody.innerHTML = "";
         const accTypes = data.accountTypes || [];
         const totals = data.totals || [];
+        const colTotals = [];
+        for (let j = 0; j < txTypes.length; j++) {
+            colTotals.push(0);
+        }
+        let grandTotal = 0;
+
         for (let i = 0; i < accTypes.length; i++) {
             const row = document.createElement("tr");
-            let html = "<td><strong>" + escapeHtml(accTypes[i]) + "</strong></td>";
+            let rowSum = 0;
+            let html = '<td><span class="badge badge-orange">' + escapeHtml(accTypes[i]) + "</span></td>";
             for (let j = 0; j < txTypes.length; j++) {
-                html += '<td class="num">' + formatMoney(totals[i][j]) + "</td>";
+                const val = Number(totals[i][j]) || 0;
+                rowSum += val;
+                colTotals[j] += val;
+                html += '<td class="num">' + formatCurrency(val) + "</td>";
             }
+            grandTotal += rowSum;
+            html += '<td class="num" style="font-weight: 700; color: var(--accent);">' + formatCurrency(rowSum) + "</td>";
             row.innerHTML = html;
             totalsBody.appendChild(row);
         }
+
+        const totalRow = document.createElement("tr");
+        totalRow.className = "total-row";
+        let totalHtml = "<td>COLUMN TOTAL</td>";
+        for (let j = 0; j < txTypes.length; j++) {
+            totalHtml += '<td class="num">' + formatCurrency(colTotals[j]) + "</td>";
+        }
+        totalHtml += '<td class="num" style="color: var(--accent);">' + formatCurrency(grandTotal) + "</td>";
+        totalRow.innerHTML = totalHtml;
+        totalsBody.appendChild(totalRow);
     } catch (err) {
         showMessage("admin-msg", err.message, "error");
     }
-}
-
-function escapeHtml(text) {
-    return String(text)
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
 }
